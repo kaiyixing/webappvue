@@ -1,25 +1,68 @@
-import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
+// src/router/index.js
+import { createRouter, createWebHistory } from 'vue-router';
+import ProductManage from '../views/ProductManage/Index.vue';
+import UserManage from '../views/UserManage/Index.vue';
+import CommentManage from '../views/CommentManage/Index.vue';
+import Auth from '../views/Auth.vue';
+import { isAuthenticated, isAdmin } from '../utils/auth';
 
 const routes = [
   {
     path: '/',
-    name: 'home',
-    component: HomeView
+    redirect: '/auth',
   },
   {
-    path: '/about',
-    name: 'about',
-    // route level code-splitting
-    // this generates a separate chunk (about.[hash].js) for this route
-    // which is lazy-loaded when the route is visited.
-    component: () => import(/* webpackChunkName: "about" */ '../views/AboutView.vue')
-  }
-]
+    path: '/auth',
+    name: 'Auth',
+    component: Auth,
+  },
+  {
+    path: '/login',
+    redirect: '/auth',
+  },
+  {
+    path: '/register',
+    redirect: '/auth',
+  },
+  {
+    path: '/products',
+    name: 'ProductManage',
+    component: ProductManage,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/users',
+    name: 'UserManage',
+    component: UserManage,
+    meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
+    path: '/comments',
+    name: 'CommentManage',
+    component: CommentManage,
+    meta: { requiresAuth: true }
+  },
+];
 
 const router = createRouter({
-  history: createWebHistory(process.env.BASE_URL),
-  routes
-})
+  history: createWebHistory(),
+  routes,
+});
 
-export default router
+// 添加路由守卫
+router.beforeEach((to, from, next) => {
+  const authenticated = isAuthenticated();
+  
+  if (to.meta.requiresAuth && !authenticated) {
+    next('/auth');
+  } else if (to.path === '/auth' && authenticated) {
+    next('/products');
+  } else if (to.meta.requiresAdmin && !isAdmin()) {
+    // 如果需要管理员权限但不是管理员，重定向到商品管理页面
+    next('/products');
+  } else {
+    next();
+  }
+});
+
+export default router;
